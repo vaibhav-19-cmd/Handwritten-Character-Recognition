@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Handwritten Character Recognition</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <h1>Draw a Character</h1>
+
+  <canvas id="canvas" width="280" height="280"></canvas>
+  <br>
+  <button onclick="clearCanvas()">Clear</button>
+  <button onclick="predict()">Predict</button>
+
+  <h2>Prediction: <span id="result">None</span></h2>
+
+  <h3>Reference (MNIST Layout):</h3>
+  <img src="{{ url_for('static', filename='mnist.png') }}" alt="MNIST Reference" width="300">
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let drawing = false;
+
+    canvas.addEventListener('mousedown', () => drawing = true);
+    canvas.addEventListener('mouseup', () => drawing = false);
+    canvas.addEventListener('mousemove', draw);
+
+    
+    function predict() {
+      const canvas = document.getElementById('canvas');
+      const dataURL = canvas.toDataURL();
+
+      fetch('http://127.0.0.1:5001/predict', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ image: dataURL })
+      })
+      .then(response => response.json())
+      .then(data => {
+        document.getElementById('result').innerText = data.prediction;
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        document.getElementById('result').innerText = "Error";
+      });
+    }
+
+    function draw(e) {
+      if (!drawing) return;
+      ctx.fillStyle = 'white';
+      ctx.beginPath();
+      ctx.arc(e.offsetX, e.offsetY, 10, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function clearCanvas() {
+      ctx.fillStyle = 'black';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      document.getElementById('result').textContent = "None";
+    }
+
+    function predict() {
+      const imageData = canvas.toDataURL('image/png');
+      $.post('/predict', { image: imageData }, function(data) {
+        document.getElementById('result').textContent = data.prediction;
+      });
+    }
+
+    clearCanvas();
+  </script>
+</body>
+</html>
